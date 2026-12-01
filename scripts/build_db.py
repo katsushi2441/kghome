@@ -174,6 +174,28 @@ def to_int(s: str):
     return int(s) if s.isdigit() else None
 
 
+
+CORRECTIONS = Path(__file__).resolve().parents[1] / "data" / "tel_corrections.json"
+
+
+def apply_tel_corrections(conn) -> int:
+    """公表データの電話番号の訂正（data/tel_corrections.json）。
+
+    個人の番号が載っていると申し出があったものを、事業所番号と元の番号の両方が一致する行だけ直す。
+    次の公表で元データが直っていれば一致しなくなり、何もしない。作り直しで個人の番号が戻らないよう必ず通す。
+    """
+    if not CORRECTIONS.exists():
+        return 0
+    import hashlib
+    n = 0
+    for c in json.loads(CORRECTIONS.read_text(encoding="utf-8")):
+        # 個人の番号は公開リポジトリに書かない。元の番号は SHA-256 で照合する
+        for rowid, tel in conn.execute("SELECT rowid, tel FROM offices WHERE office_no=?", (c["office_no"],)).fetchall():
+            if hashlib.sha256((tel or "").encode()).hexdigest() == c["wrong_tel_sha256"]:
+                n += conn.execute("UPDATE offices SET tel=? WHERE rowid=?", (c["tel"], rowid)).rowcount
+    return n
+
+
 def main() -> int:
     tps = timepoints()
     if not tps:
@@ -260,6 +282,7 @@ def main() -> int:
         "built_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
     conn.executemany("INSERT INTO meta (k,v) VALUES (?,?)", list(meta.items()))
+    print(f"電話番号の訂正 {apply_tel_corrections(conn)}行")
     conn.commit()
 
     # 検算: 種別ごとの件数が CSV の行数と一致するか
@@ -283,4 +306,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--corrections-only" in sys.argv:  # 作り直さず、いまの SQLite に訂正だけ当てる
+        import sqlite3 as _s
+        _c = _s.connect(Path(__file__).resolve().parents[1] / "php" / "kghome_data" / "kghome.sqlite")
+        print(f"電話番号の訂正 {apply_tel_corrections(_c)}行"); _c.commit(); sys.exit(0)
     raise SystemExit(main())
