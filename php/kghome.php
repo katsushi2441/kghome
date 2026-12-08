@@ -388,6 +388,9 @@ function exb_about_html() {
   </dl>
   <p style="margin:0"><a href="https://exbridge.jp/profile.html#ref=exb-about-kghome">会社概要</a>　<a href="https://exbridge.jp/vibeblog/2026-11-03-exbridge-yameta-3tsu-hoshu-getsugaku-youken.html#ref=exb-about-kghome">エクスブリッジがやめた3つ</a>　<a href="https://exbridge.jp/ai-it-komon.html#ref=exb-about-kghome">AI-IT顧問</a>　<a href="https://exbridge.jp/contact.php#ref=exb-about-kghome">お問い合わせ</a></p>
 </section>
+<!-- xd-line -->
+<p style="max-width:1080px;margin:0 auto;padding:6px 16px 10px;font-size:13.5px;line-height:1.75;color:#33414d;box-sizing:border-box;text-align:left">エクスブリッジは、工具・計測機器の通販 <a href="https://www.exdirect.net/#ref=xd-line-kghome">X-Direct（エックスダイレクト）</a> も運営しています。</p>
+<!-- /xd-line -->
 EXB_ABOUT;
 }
 
