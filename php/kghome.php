@@ -1306,7 +1306,7 @@ if ($q !== '') {
            . '「発表されていない」という意味ではありません。市区町村名だけ（例: 名古屋市中区）でもう一度お試しください。</p></div>';
     } else {
         echo '<p class="lead">' . h($g['title']) . ' から ' . (int)$km . 'km 以内'
-           . ($kind ? '／' . h($kind) : '') . '：<strong>' . n(count($list)) . '件</strong>'
+           . ($kind ? '／' . h(kl($kind)) : '') . '：<strong>' . n(count($list)) . '件</strong>'
            . (count($list) >= 40 ? '（近い順に40件まで）' : '') . '</p>';
         if (!count($list)) {
             echo '<div class="panel"><p>この範囲には、公表データに載っている事業所がありません。範囲を広げるか、種別の指定を外してお試しください。</p></div>';
