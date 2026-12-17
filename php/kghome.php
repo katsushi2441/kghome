@@ -365,6 +365,20 @@ function op_box($name, $where, $src_html) {
     echo '</section>';
 }
 
+// ── ご家族向けの本の案内（2026-12-17） ─────────────────────────
+// 事業所名・地域名で検索して来るのは、住まいを探している家族が多い。いまの案内（オンプレミス版・事業所の方へ）は
+// 事業者向けなので、家族向けに電子書籍『障害者グループホームの選び方』を1枠出す。当社の公開先でだけ出す。
+function book_box($where) {
+    if (($_SERVER['HTTP_HOST'] ?? '') !== 'kurage.exbridge.jp') return;
+    $u = 'https://www.exdirect.net/mind/grouphome#ref=kghome-' . $where . '-book';
+    echo '<a href="' . h($u) . '" class="panel" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;border:2px solid #ecd9a6;background:#fffaf0">'
+       . '<img src="https://www.exdirect.net/mind/pub/grouphome/cover.jpg" alt="電子書籍『障害者グループホームの選び方』の表紙" width="72" height="115" loading="lazy" style="width:72px;height:auto;flex:none;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.15)">'
+       . '<span style="display:block"><span style="display:block;font-size:12px;font-weight:700;color:#7a5a00">ご家族向けの電子書籍</span>'
+       . '<span style="display:block;font-size:17px;font-weight:800;color:var(--ink);margin:2px 0 4px">障害者グループホームの選び方</span>'
+       . '<span style="display:block;font-size:13.5px;line-height:1.7">3つの型と入所施設との違い、費用の見方、見学と体験で聞くこと、契約と暮らし始めてからのことを、厚生労働省のガイドラインと全国の公表データをもとにまとめました。AI に読ませて、候補の比較や見学の質問づくりにも使えます。</span>'
+       . '<span style="display:inline-block;margin-top:6px;font-size:13.5px;font-weight:700;color:var(--teal)">本の中身を見る ▸</span></span></a>';
+}
+
 // 「エクスブリッジについて」の欄（正本は kurage_web/exbridge-about.html。文言・数字はそちらを直してから写す）。
 // 当社のサイト（kurage.exbridge.jp・proto.exbridge.jp・exbridge.jp。www. 付きも可）で動いているときだけ出す。
 // お客さまが自社に置いた版には、当社の会社概要を出さない。
@@ -662,6 +676,7 @@ if (preg_match('#^office/(\d+)$#', $path, $m)) {
           ? '<p style="margin:12px 0 0"><b>家賃の補助</b>：生活保護を受けている世帯や、市町村民税が非課税の世帯の方は、グループホームの家賃について国から<b>月1万円まで</b>の補足給付（特定障害者特別給付費）があります。市区町村が独自に上乗せしている場合もあるので、窓口でたずねてください。</p>'
           : '')
        . '<p class="lead" style="margin:10px 0 0;font-size:13px">空き状況・費用・支援の内容は、公表データにはありません。事業所に直接お問い合わせください。</p></div>';
+    book_box('office');
     op_box($o['name'], 'office', 'このページの内容は、事業所が都道府県等に報告し、国の「障害福祉サービス等情報公表システム」で公表されているデータです。' . '内容を直すときは、公表システムでの報告内容を更新してください。当サイトは年2回（3月末・9月末時点）のオープンデータで更新します。' . '法人の事業所一覧や地域の住まいの一覧を自社のサイトで出したい場合は、<a href="https://kappstore.exbridge.jp/app.php?id=bf709cfc7b0bf51a&amp;ref=kghome-office" target="_blank" rel="noopener">このシステムのオンプレミス版</a>があります。');
     $near = nearby($db, (float)$o['lat'], (float)$o['lon'], 5, '', 12);
     echo '<h2>この住まいの近くにある事業所</h2>';
@@ -791,6 +806,7 @@ if (preg_match('#^corp/(.+)$#', $path, $m)) {
         echo '<p class="src">法人番号は公表データに入っていません。</p>';
     }
     echo '</div>';
+    book_box('corp');
 
     $sho_nos = array();
     foreach (array_merge($offs, $gones) as $r) { if ($r['office_no'] !== '' && $r['office_no'] !== null) { $sho_nos[$r['office_no']] = true; } }
@@ -887,6 +903,7 @@ if (preg_match('#^pref/([^/]+)$#', $path, $m)) {
         echo '<div class="s">' . ($v && $v['cap'] ? '定員 計' . n($v['cap']) . '人' : '定員の公表なし') . '</div></div>';
     }
     echo '</div></div>';
+    book_box('pref');
 
     echo '<h2>公表件数の推移</h2>';
     echo '<p class="lead">半年ごとの公表件数です。<strong>事業所数そのものではありません</strong>——自治体の登録が進んだぶんも混ざります。</p>';
@@ -1012,6 +1029,7 @@ if (preg_match('#^city/([^/]+)/([^/]+)(?:/([^/]+))?$#', $path, $m)) {
         echo '<div class="s">' . ($v && $v['cap'] ? '定員 計' . n($v['cap']) . '人' . ($v['nocap'] ? '（' . n($v['nocap']) . 'か所は定員の公表なし）' : '') : '定員の公表なし') . '</div></div>';
     }
     echo '</div></div>';
+    book_box('city');
 
     if (count($s['wards'])) {
         echo '<h2>区から選ぶ</h2><div class="panel"><p class="src" style="line-height:2.4">';
@@ -1279,6 +1297,7 @@ if ($q === '') {
 echo '<div class="panel">';
 search_form($q, $kind, $km);
 echo '</div>';
+book_box($q !== '' ? 'search' : 'top');
 
 if ($q !== '') {
     if (!$g['ok']) {
