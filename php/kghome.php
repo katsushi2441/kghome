@@ -801,7 +801,7 @@ if (preg_match('#^corp/(.+)$#', $path, $m)) {
     $title = $corp . 'が運営する障害者グループホーム' . n($gh) . 'か所（都道府県別・一覧）';
     $desc = $corp . 'は' . tp_label($LATEST) . '時点で、障害者グループホーム（共同生活援助）' . n($gh) . 'か所を含む'
           . n(count($offs)) . 'か所を' . n(count($prefs)) . '都道府県で公表しています。'
-          . (count($gones) ? '公表データから消えた事業所は' . n(count($gones)) . 'か所（2024年3月末より後が' . n($gone_after) . 'か所）。' : '')
+          . (count($gones) ? '公表データから消えた事業所は' . n(count($gones)) . 'か所（最後に公表されたのが2024年3月末以降のものが' . n($gone_after) . 'か所）。' : '')
           . '消えた理由は公表されていません。';
     $ld = array('@type' => 'Organization', 'name' => $corp,
                 'identifier' => count($nos) ? $nos[0] : null,
@@ -820,7 +820,7 @@ if (preg_match('#^corp/(.+)$#', $path, $m)) {
     echo '<div class="card"><div class="k">広がり</div><div class="v">' . n(count($prefs)) . '<span style="font-size:14px">都道府県</span></div>'
        . '<div class="s">' . h(implode('・', array_slice(array_keys($prefs), 0, 6))) . (count($prefs) > 6 ? ' ほか' : '') . '</div></div>';
     echo '<div class="card' . (count($gones) ? ' lv2' : '') . '"><div class="k">公表データから消えた</div><div class="v">' . n(count($gones)) . '<span style="font-size:14px">か所</span></div>'
-       . '<div class="s">' . (count($gones) ? '2024年3月末より後が ' . n($gone_after) . 'か所' : 'ありません') . '</div></div>';
+       . '<div class="s">' . (count($gones) ? '最後の公表が2024年3月末以降のもの ' . n($gone_after) . 'か所' : 'ありません') . '</div></div>';
     echo '</div>';
     if (count($nos)) {
         echo '<p class="src">法人番号: ' . h(implode('、', $nos))
@@ -914,7 +914,7 @@ if (preg_match('#^pref/([^/]+)$#', $path, $m)) {
 
     $title = $pref . 'の障害者グループホーム一覧（市区町村別・' . n($a) . 'か所）';
     $desc = $pref . 'の障害者グループホーム（共同生活援助）' . n($a) . 'か所、短期入所' . n($b) . 'か所など住まい計' . n($total) . 'か所を市区町村別にまとめました。'
-          . '住所・電話・運営法人つき。2024年3月末より後に公表データから消えた事業所は' . n($gone_after) . '件。' . tp_label($LATEST) . '時点。';
+          . '住所・電話・運営法人つき。公表データから消えた事業所のうち、最後に公表されたのが2024年3月末以降のものは' . n($gone_after) . '件。' . tp_label($LATEST) . '時点。';
     head_html($title . '｜' . $SITE, $desc, '/pref/' . rawurlencode($pref));
     echo '<h1>' . h($pref) . 'の障害者グループホーム</h1>';
     echo '<p class="lead">' . h(tp_label($LATEST)) . '時点で公表されているグループホームと、短期入所・施設入所支援などの住まいを市区町村別にまとめました。</p>';
@@ -948,7 +948,7 @@ if (preg_match('#^pref/([^/]+)$#', $path, $m)) {
     if ($gone_n) {
         echo '<h2>公表データから消えた事業所</h2>';
         echo '<p class="lead">' . h($pref) . 'では、これまでに<strong>' . n($gone_n) . '件</strong>が公表データから消えています'
-           . '（うち2024年3月末より後が' . n($gone_after) . '件）。<strong>消えた理由は公表されていません。</strong></p>';
+           . '（うち最後に公表されたのが2024年3月末以降のものが' . n($gone_after) . '件）。<strong>消えた理由は公表されていません。</strong></p>';
         $capq = $db->prepare("SELECT sum(capacity) FROM gone WHERE pref=? AND last_tp>='202403'");
         $capq->execute(array($pref));
         $cap_gone = (int)$capq->fetchColumn();
@@ -1084,7 +1084,7 @@ if (preg_match('#^city/([^/]+)/([^/]+)(?:/([^/]+))?$#', $path, $m)) {
             $recent = 0;
             foreach ($s['gone'] as $g) { if ($g['last_tp'] >= '202403') { $recent++; } }
             echo '<p class="lead">前の時点には載っていて、' . h(tp_label($LATEST)) . '時点には載っていない事業所です。'
-               . '2024年3月末より後に消えたのは<strong>' . n($recent) . '件</strong>です。'
+               . 'そのうち最後に公表されたのが2024年3月末以降のものは<strong>' . n($recent) . '件</strong>です。'
                . '<strong>消えた理由は公表されていません</strong>（廃止・指定の取消・登録の更新漏れなど、どれかは分かりません）。</p>';
             $cap_gone = 0;
             foreach ($s['gone'] as $g) { if ($g['last_tp'] >= '202403') { $cap_gone += (int)$g['capacity']; } }
@@ -1151,9 +1151,9 @@ if ($path === 'gone') {
         echo '</tr>';
     }
     echo '</tbody></table></div>';
-    echo '<p class="src">「2024年3月末」の行は、2024年3月末時点を最後に公表データから消えた事業所の数です（2024年度に消えたもの）。</p>';
+    echo '<p class="src">「2024年3月末」の行は、2024年3月末時点の公表を最後に、次の時点（2024年9月末）から公表データに載っていない事業所の数です。</p>';
 
-    echo '<h2>都道府県別（2024年3月末時点より後に消えたもの）</h2>';
+    echo '<h2>都道府県別（最後に公表されたのが2024年3月末以降のもの）</h2>';
     echo '<p class="lead">障害福祉サービスの報酬改定は2024年4月に行われました。その前後で分けて数えています。</p>';
     $before = array(); $after = array(); $cap_after = array();
     $st = $db->query("SELECT pref, kind, last_tp, count(*) n, sum(capacity) cap FROM gone GROUP BY pref, kind, last_tp");
@@ -1174,7 +1174,7 @@ if ($path === 'gone') {
                         'cap' => isset($cap_after[$p]) ? $cap_after[$p] : 0, 'all' => array_sum($kk));
     }
     usort($rows, function ($x, $y) { return $y['a_after'] - $x['a_after']; });
-    echo '<div class="tscroll"><table class="t"><thead><tr><th>都道府県</th><th class="n">GH（2024年度以降）</th><th class="n">GH（それ以前）</th><th class="n">5種別の合計</th></tr></thead><tbody>';
+    echo '<div class="tscroll"><table class="t"><thead><tr><th>都道府県</th><th class="n">GH（最後の公表が2024年3月末以降）</th><th class="n">GH（それより前）</th><th class="n">5種別の合計</th></tr></thead><tbody>';
     foreach ($rows as $r) {
         echo '<tr><td><a href="' . h($SELF . '/pref/' . rawurlencode($r['pref'])) . '">' . h($r['pref']) . '</a></td><td class="n">' . n($r['a_after'])
            . '</td><td class="n">' . n($r['a_before']) . '</td><td class="n">' . n($r['all']) . '</td></tr>';
@@ -1192,7 +1192,7 @@ if ($path === 'gone') {
        . '指定を取り消されたか、別の法人へ渡したかのどれかです。'
        . '<strong>どちらなのかは公表データには書かれていません。</strong>'
        . 'ここで分かるのは「この法人の名前で公表されていた事業所番号が、公表データから消えた」ということだけです。</p>';
-    echo '<div class="tscroll"><table class="t"><thead><tr><th>運営法人</th><th class="n">消えたGH</th><th class="n">うち2024年度以降</th><th class="n">いま公表されているGH</th></tr></thead><tbody>';
+    echo '<div class="tscroll"><table class="t"><thead><tr><th>運営法人</th><th class="n">消えたGH</th><th class="n">うち最後の公表が2024年3月末以降</th><th class="n">いま公表されているGH</th></tr></thead><tbody>';
     $q = $db->query("SELECT g.corp_key, max(g.corp) corp, count(*) n,
                             sum(CASE WHEN g.last_tp >= '202403' THEN 1 ELSE 0 END) after_n
                      FROM gone g WHERE g.kind='共同生活援助'
@@ -1349,7 +1349,7 @@ if ($q !== '') {
         if (count($cs['gone'])) {
             $recent = 0;
             foreach ($cs['gone'] as $gg) { if ($gg['last_tp'] >= '202403') { $recent++; } }
-            echo '<p style="margin:14px 0 0">' . h($pref . $ck) . 'では、2024年3月末より後に<strong>' . n($recent) . '件</strong>が公表データから消えています'
+            echo '<p style="margin:14px 0 0">' . h($pref . $ck) . 'では、最後に公表されたのが2024年3月末以降の<strong>' . n($recent) . '件</strong>が公表データから消えています'
                . '（全期間で' . n(count($cs['gone'])) . '件）。理由は公表されていません。</p>';
         }
         echo '<p style="margin:10px 0 0">';
@@ -1398,14 +1398,14 @@ if ($q !== '') {
         echo '<div class="card"><div class="k">入所施設（施設入所支援）</div><div class="v">' . number_format($m_last / $m_first, 2) . '<span style="font-size:14px">倍</span></div>'
            . '<div class="s">' . h(tp_label($first_tp)) . ' ' . n($m_first) . ' → ' . n($m_last) . 'か所</div></div>';
         echo '<div class="card lv2"><div class="k">同じ期間に公表データから消えたGH</div><div class="v">' . n($sum_after + $sum_before) . '<span style="font-size:14px">か所</span></div>'
-           . '<div class="s">2024年3月末より後が ' . n($sum_after) . 'か所</div></div>';
+           . '<div class="s">最後の公表が2024年3月末以降のもの ' . n($sum_after) . 'か所</div></div>';
         echo '</div>';
         echo '<p style="margin:12px 0 0">この' . h(tp_span($first_tp, $LATEST)) . 'で、グループホームの公表件数は<strong>' . number_format($n_last / $n_first, 2) . '倍</strong>になりました。'
            . '同じ期間に入所施設は<strong>' . number_format($m_last / $m_first, 2) . '倍</strong>で、ほとんど変わっていません。'
            . '「施設ではなく地域で暮らす」という方針は、少なくとも住まいの数のうえでは、この向きで動いています。</p>';
         echo '<p style="margin:10px 0 0"><strong>ただし、増えた側だけを見ると分かりません。</strong>'
            . '同じ期間に<strong>' . n($sum_after + $sum_before) . 'か所</strong>のグループホームが公表データから消えています。'
-           . '2024年3月末時点より後だけで' . n($sum_after) . 'か所、それ以前は' . n($sum_before) . 'か所でした。'
+           . '最後に公表されたのが2024年3月末以降のものだけで' . n($sum_after) . 'か所、それより前は' . n($sum_before) . 'か所でした。'
            . '消えた事業所は全国に散っているのではなく、<strong>同じ法人でまとめて消える</strong>ことがあります。</p>';
     }
     echo '<p class="src"><strong>公表件数が増えた＝事業所が増えた、ではありません。</strong>自治体の登録が進んだぶんが混ざります。'
