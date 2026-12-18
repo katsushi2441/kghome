@@ -36,6 +36,7 @@ if "--extra" in sys.argv:
         EXTRA.append((local, remote if remote.startswith("/") else f"{REMOTE}/{remote}"))
 
 FILES = [(f"{ROOT}/php/kghome.php", f"{REMOTE}/kghome.php"),
+         (f"{ROOT}/php/kghome_ours.php", f"{REMOTE}/kghome_ours.php"),  # 当社の公開先だけ（配布 ZIP には入れない）
          (f"{ROOT}/php/kghome_data/.htaccess", f"{REMOTE}/kghome_data/.htaccess"),
          (f"{ROOT}/php/kghome_data/shobun.json", f"{REMOTE}/kghome_data/shobun.json"),
          (f"{ROOT}/outputs/kghome_ogp.png", f"{REMOTE}/images/ogp/kghome.png")]

@@ -704,10 +704,8 @@ if (preg_match('#^office/(\d+)$#', $path, $m)) {
     if (!$shown) { echo '<p class="lead">半径5km以内に、ほかの事業所は公表データにありません。</p>'; }
     echo '<p><a class="btn ghost" href="' . h($SELF . '/city/' . rawurlencode($o['pref']) . '/' . rawurlencode($o['city_key'])) . '">'
        . h($o['pref'] . $o['city_key']) . 'のグループホームをまとめて見る</a></p>';
-    // 日中の通い先（就労継続支援・就労移行支援）へ。グループホームの方の多くが日中に通う先で、
-    // Kurage 就労継続支援ナビの市区町村ページを Google に見つけてもらう入口にもなる（2026-12-18）
-    echo '<h2>日中の通い先を探す</h2><p>' . h($o['pref'] . $o['city_key']) . 'の就労継続支援A型・B型、就労移行支援の事業所を、'
-       . '<a href="/kshuro.php/city/' . rawurlencode($o['pref']) . '/' . rawurlencode($o['city_key']) . '">Kurage 就労継続支援ナビ</a>で、電話番号と住所つきで一覧にしています。</p>';
+    // 当社の公開先でだけ、ほかの当社システムへの案内を出す（中身は kghome_ours.php・配布 ZIP には入れない）
+    if (($_SERVER['HTTP_HOST'] ?? '') === 'kurage.exbridge.jp' && @include_once __DIR__ . '/kghome_ours.php') { kg_ours_office($o); }
     foot_html();
     exit;
 }
