@@ -15,7 +15,7 @@
  *   言える … ある時点の公表件数と、番号が公表データから消えたこと
  *   言える … 同じ法人が何か所・何都道府県に持っているか
  *   言えない … 空き状況（公表されていない）。入居の可否は事業所に聞くしかない
- *   言えない … **グループホームの定員**。共同生活援助は16,022件すべて定員が空欄（実測）
+ *   言えない … **グループホームの定員**。共同生活援助は全件で定員が空欄（2026年9月末 16,412件で実測）
  *   言えない … 「廃止した」かどうか（消えた理由までは公表データに無い）
  *   言えない … 事業所の質・支援の内容・家賃・食費（公表データに無い）
  *   公表件数の増加は事業所の増加とは限らない。自治体の登録が進んだぶんが混ざる。
@@ -43,7 +43,7 @@ $OGP = 'https://kurage.exbridge.jp/images/ogp/kghome.png';
 $KINDS = array('共同生活援助', '短期入所', '施設入所支援', '自立生活援助', '宿泊型自立訓練');
 // 画面に出す通り名。「共同生活援助」は制度名で、探している家族はこの言葉で探さない
 $ALIAS = array('共同生活援助' => 'グループホーム');
-// 定員が公表されているのは3種別だけ。**共同生活援助は16,022件すべて空欄**（実測）なので
+// 定員が公表されているのは3種別だけ。**共同生活援助は全件が空欄**（2026年9月末 16,412件で実測）なので
 // 定員のカードも列も出さない。「定員が0」ではなく「公表されていない」。
 $NO_CAPACITY = array('共同生活援助', '自立生活援助');
 // 都道府県は JIS の順（北海道→沖縄）で出す。文字コード順に並べると「三重県」が先頭に来る。
@@ -115,6 +115,12 @@ function n($v) { return number_format((int)$v); }
 
 /** 202603 → 2026年3月末 */
 function tp_label($tp) { return substr($tp, 0, 4) . '年' . (int)substr($tp, 4) . '月末'; }
+/** 202111 と 202609 → 「4年10か月」。期間を手で書かない（時点が増えるたびに古くなる）。 */
+function tp_span($from, $to) {
+    $m = ((int)substr($to, 0, 4) - (int)substr($from, 0, 4)) * 12 + (int)substr($to, 4) - (int)substr($from, 4);
+    $y = intdiv($m, 12); $r = $m % 12;
+    return ($y ? $y . '年' : '') . ($r === 6 && $y ? '半' : ($r ? $r . 'か月' : ''));
+}
 /** 制度名を、探している人が使う言葉に置き換える（共同生活援助 → グループホーム）。 */
 function kl($kind) { global $ALIAS; return isset($ALIAS[$kind]) ? $ALIAS[$kind] : $kind; }
 /** 種別ごとの色分け。グループホームが主役。 */
@@ -235,6 +241,14 @@ function national($db, $LATEST) {
 function head_html($title, $desc, $canon, $ld_extra = null) {
     global $SELF, $SITE, $OGP, $META, $LATEST, $NAT;
     $base = 'https://kurage.exbridge.jp' . $SELF;
+    // FAQ の数字は手で書かない（データを入れ替えるたびに古くなる）。全国の推移から出す。
+    $gh = isset($NAT['series']['共同生活援助']) ? $NAT['series']['共同生活援助'] : array();
+    $sh = isset($NAT['series']['施設入所支援']) ? $NAT['series']['施設入所支援'] : array();
+    $tp0 = $gh ? min(array_keys($gh)) : $LATEST;
+    $gh_x = (!empty($gh[$tp0]) && isset($gh[$LATEST])) ? number_format($gh[$LATEST] / $gh[$tp0], 2) : '';
+    $sh_x = (!empty($sh[$tp0]) && isset($sh[$LATEST])) ? number_format($sh[$LATEST] / $sh[$tp0], 2) : '';
+    $gh_n = isset($NAT['kinds']['共同生活援助']) ? $NAT['kinds']['共同生活援助']['n'] : 0;
+    $gh_cap = isset($NAT['kinds']['共同生活援助']) ? $NAT['kinds']['共同生活援助']['cap'] : 0;
     echo '<!doctype html><html lang="ja"><head><meta charset="utf-8">';
     echo '<meta name="viewport" content="width=device-width,initial-scale=1">';
     echo '<title>' . h($title) . '</title>';
@@ -300,9 +314,9 @@ function head_html($title, $desc, $canon, $ld_extra = null) {
             array('@type' => 'Question', 'name' => '障害者グループホームと共同生活援助は同じものですか',
                   'acceptedAnswer' => array('@type' => 'Answer', 'text' => '同じものです。制度の名前が「共同生活援助」で、日常の呼び名が「グループホーム」です。障害のある人が数人で暮らし、世話人や生活支援員の支援を受ける住まいで、障害者総合支援法のサービスです。このサイトは全国の共同生活援助' . n($NAT['kinds']['共同生活援助']['n']) . 'か所を住所から探せます。高齢者の認知症グループホーム（介護保険）は別の制度で、このサイトには含みません。')),
             array('@type' => 'Question', 'name' => 'グループホームの空きや定員は分かりますか',
-                  'acceptedAnswer' => array('@type' => 'Answer', 'text' => 'どちらも分かりません。空き状況は公表データに含まれず、共同生活援助については定員も公表されていません（16,022件すべて空欄であることを確認しています）。家賃・食費・支援の内容も公表データにはありません。入居できるかどうかは事業所へ直接お問い合わせください。利用には市区町村が出す受給者証が要ります。')),
+                  'acceptedAnswer' => array('@type' => 'Answer', 'text' => 'どちらも分かりません。空き状況は公表データに含まれず、共同生活援助については定員も公表されていません（' . ($gh_cap ? '' : n($gh_n) . '件すべて空欄であることを確認しています') . '）。家賃・食費・支援の内容も公表データにはありません。入居できるかどうかは事業所へ直接お問い合わせください。利用には市区町村が出す受給者証が要ります。')),
             array('@type' => 'Question', 'name' => '近所のグループホームは増えていますか、減っていますか',
-                  'acceptedAnswer' => array('@type' => 'Answer', 'text' => '市区町村ごとに、2021年11月末から半年ごとの公表件数と、前は載っていて今は載っていない事業所の一覧を出しています。全国では共同生活援助の公表件数が4年半で1.60倍になった一方、施設入所支援は1.03倍でほとんど変わっていません。ただし公表件数の増加には自治体の登録が進んだぶんも混ざるため、事業所数がそのまま増えたとは書きません。消えた理由（廃止・指定の取消・事業の承継・登録の更新漏れなど）も公表されていないため「廃止した」とも書きません。')),
+                  'acceptedAnswer' => array('@type' => 'Answer', 'text' => '市区町村ごとに、2021年11月末から半年ごとの公表件数と、前は載っていて今は載っていない事業所の一覧を出しています。全国では共同生活援助の公表件数が' . tp_span($tp0, $LATEST) . 'で' . $gh_x . '倍になった一方、施設入所支援は' . $sh_x . '倍でほとんど変わっていません。ただし公表件数の増加には自治体の登録が進んだぶんも混ざるため、事業所数がそのまま増えたとは書きません。消えた理由（廃止・指定の取消・事業の承継・登録の更新漏れなど）も公表されていないため「廃止した」とも書きません。')),
             array('@type' => 'Question', 'name' => '同じ法人がいくつグループホームを持っているか分かりますか',
                   'acceptedAnswer' => array('@type' => 'Answer', 'text' => '分かります。法人ごとのページで、いま公表されている事業所の数・都道府県・一覧と、公表データから消えた事業所の数を出しています。共同生活援助は全国' . n($NAT['kinds']['共同生活援助']['n']) . 'か所を10,744法人が運営していて、1法人あたり平均1.49か所ですが、最も多い法人は1社で339か所を40都道府県に持っています。')),
             array('@type' => 'Question', 'name' => 'データはどこから取っていますか',
@@ -538,7 +552,11 @@ if ($path === 'robots.txt') {
 // サイトマップの lastmod。**データベースの更新日**を使う（毎回 now を入れない）。
 // 2026-09-22 実測: kurage.exbridge.jp のサイトマップ索引29本・143,563URLのうち、
 // Google が取得していたのは lastmod を持つ3本だけだった。残り26本は lastmod ゼロ。
-$LASTMOD = gmdate('Y-m-d', @filemtime($DB_PATH) ?: time());
+// 2026-12-19: ファイルの更新日（FTP で送るたびに変わる）をやめ、**データの時点の月末**（202609 → 2026-09-30）にする。
+// kshika と同じ考え方。1970年より前は出さない（出せないときは lastmod を付けない）。
+$LASTMOD = preg_match('/^(\d{4})(\d{2})$/', (string)$LATEST, $lm) && (int)$lm[1] >= 1970 && (int)$lm[2] >= 1 && (int)$lm[2] <= 12
+    ? gmdate('Y-m-t', gmmktime(0, 0, 0, (int)$lm[2], 1, (int)$lm[1])) : '';
+$LM_TAG = $LASTMOD !== '' ? '<lastmod>' . $LASTMOD . '</lastmod>' : '';
 
 if ($path === 'sitemap.xml' || preg_match('#^sitemap-(\d+)\.xml$#', $path, $sm)) {
     header('Content-Type: application/xml; charset=utf-8');
@@ -547,37 +565,37 @@ if ($path === 'sitemap.xml' || preg_match('#^sitemap-(\d+)\.xml$#', $path, $sm))
         $n = (int)$db->query('SELECT count(*) FROM offices')->fetchColumn();
         $pages = (int)ceil($n / $per);
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        echo '<sitemap><loc>' . h($base . '/sitemap-0.xml') . '</loc><lastmod>' . $LASTMOD . '</lastmod></sitemap>';
-        for ($i = 1; $i <= $pages; $i++) { echo '<sitemap><loc>' . h($base . '/sitemap-' . $i . '.xml') . '</loc><lastmod>' . $LASTMOD . '</lastmod></sitemap>'; }
+        echo '<sitemap><loc>' . h($base . '/sitemap-0.xml') . '</loc>' . $LM_TAG . '</sitemap>';
+        for ($i = 1; $i <= $pages; $i++) { echo '<sitemap><loc>' . h($base . '/sitemap-' . $i . '.xml') . '</loc>' . $LM_TAG . '</sitemap>'; }
         echo '</sitemapindex>';
         exit;
     }
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
     if ((int)$sm[1] === 0) {
         foreach (array('/', '/corps', '/gone', '/data', '/about') as $u) {
-            echo '<url><loc>' . h($base . $u) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>';
+            echo '<url><loc>' . h($base . $u) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>';
         }
-        foreach ($PREFS as $pp) { echo '<url><loc>' . h($base . '/pref/' . rawurlencode($pp)) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>'; }
+        foreach ($PREFS as $pp) { echo '<url><loc>' . h($base . '/pref/' . rawurlencode($pp)) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>'; }
         $st = $db->query('SELECT DISTINCT pref, city_key FROM offices ORDER BY pref, city_key');
         foreach ($st as $r) {
-            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key'])) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>';
+            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key'])) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>';
         }
         // 法人ページは2か所以上持つ法人だけ索引に入れる。1か所しかない法人のページは
         // 事業所ページと中身が同じになるので、薄いページを量産しない。
         $st = $db->query('SELECT corp_key FROM offices GROUP BY corp_key HAVING count(*) >= 2 ORDER BY count(*) DESC');
         foreach ($st as $r) {
-            echo '<url><loc>' . h($base . '/corp/' . rawurlencode($r['corp_key'])) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>';
+            echo '<url><loc>' . h($base . '/corp/' . rawurlencode($r['corp_key'])) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>';
         }
         // 政令市・東京23区は区ページも索引に入れる（「名古屋市中区 グループホーム」で探す人が多い）
         $st = $db->query('SELECT DISTINCT pref, city_key, city FROM offices WHERE city <> city_key ORDER BY pref, city_key, city');
         foreach ($st as $r) {
-            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key']) . '/' . rawurlencode($r['city'])) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>';
+            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key']) . '/' . rawurlencode($r['city'])) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>';
         }
     } else {
         $off = ($sm[1] - 1) * $per;
         $st = $db->prepare('SELECT id FROM offices ORDER BY id LIMIT ? OFFSET ?');
         $st->execute(array($per, $off));
-        foreach ($st as $r) { echo '<url><loc>' . h($base . '/office/' . $r['id']) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>yearly</changefreq></url>'; }
+        foreach ($st as $r) { echo '<url><loc>' . h($base . '/office/' . $r['id']) . '</loc>' . $LM_TAG . '<changefreq>yearly</changefreq></url>'; }
     }
     echo '</urlset>';
     exit;
@@ -1382,7 +1400,7 @@ if ($q !== '') {
         echo '<div class="card lv2"><div class="k">同じ期間に公表データから消えたGH</div><div class="v">' . n($sum_after + $sum_before) . '<span style="font-size:14px">か所</span></div>'
            . '<div class="s">2024年3月末より後が ' . n($sum_after) . 'か所</div></div>';
         echo '</div>';
-        echo '<p style="margin:12px 0 0">この4年半で、グループホームの公表件数は<strong>' . number_format($n_last / $n_first, 2) . '倍</strong>になりました。'
+        echo '<p style="margin:12px 0 0">この' . h(tp_span($first_tp, $LATEST)) . 'で、グループホームの公表件数は<strong>' . number_format($n_last / $n_first, 2) . '倍</strong>になりました。'
            . '同じ期間に入所施設は<strong>' . number_format($m_last / $m_first, 2) . '倍</strong>で、ほとんど変わっていません。'
            . '「施設ではなく地域で暮らす」という方針は、少なくとも住まいの数のうえでは、この向きで動いています。</p>';
         echo '<p style="margin:10px 0 0"><strong>ただし、増えた側だけを見ると分かりません。</strong>'
