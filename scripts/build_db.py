@@ -228,6 +228,31 @@ def scrub_mobile(db) -> int:
     return n
 
 
+# 廃止が自治体の公報・告示で確かめられた事業所（data/closed.json）。公表データは更新の間があくので、廃止が載るまで遅れる。
+# 告示など公の資料で確かめたものだけを足す（申し出だけでは足さない）。offices から closed へ移すので、
+# 一覧・検索・サイトマップから外れ、1件のページは「廃止されました」の画面になる（2026-12-28）。
+# 1件の形: {"kind": "…", "office_no": "…", "closed_on": "2026-10-01", "source": "◯◯県告示第◯号（…）", "source_url": "https://…"}
+CLOSED = Path(__file__).resolve().parent.parent / "data" / "closed.json"
+
+
+def apply_closed(db) -> int:
+    """meta の集計より前に呼ぶ（件数の表示も外したあとの数になる）"""
+    db.execute("DROP TABLE IF EXISTS closed")
+    db.execute("""CREATE TABLE closed (
+      id INTEGER PRIMARY KEY, kind TEXT, name TEXT NOT NULL, corp TEXT, pref TEXT, city TEXT, city_key TEXT,
+      lat REAL, lon REAL, closed_on TEXT NOT NULL, source TEXT NOT NULL, source_url TEXT)""")
+    n = 0
+    for c in json.loads(CLOSED.read_text(encoding="utf-8")) if CLOSED.exists() else []:
+        hit = db.execute("INSERT INTO closed SELECT id,kind,name,corp,pref,city,city_key,lat,lon,?,?,? FROM offices WHERE kind=? AND office_no=?",
+                         (c["closed_on"], c["source"], c.get("source_url", ""), c["kind"], c["office_no"])).rowcount
+        if not hit:
+            print(f"  closed.json の {c} は、いまの公表データに無い")
+        db.execute("DELETE FROM offices WHERE kind=? AND office_no=?", (c["kind"], c["office_no"],))
+        db.execute("DELETE FROM gone WHERE kind=? AND office_no=?", (c["kind"], c["office_no"]))   # 「理由は分からない」の一覧には入れない
+        n += hit
+    return n
+
+
 def main() -> int:
     tps = timepoints()
     if not tps:
@@ -300,6 +325,9 @@ def main() -> int:
                      (kind, no, name, pref, city, ck, corp, corp_no, ckey, cap, tp))
         n_gone += 1
 
+    n_closed = apply_closed(conn); n_off -= n_closed
+    n_gone = conn.execute("SELECT count(*) FROM gone").fetchone()[0]
+    print(f"廃止を確かめて外した事業所 {n_closed}")
     meta = {
         "latest_tp": latest,
         "latest_label": f"{latest[:4]}年{int(latest[4:]):d}月末時点",

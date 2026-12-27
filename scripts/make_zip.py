@@ -27,6 +27,7 @@ FILES = [
     (ROOT / "outputs" / "kghome_ogp.png", "images/ogp/kghome.png"),
     (ROOT / "scripts" / "fetch_sfk.py", "scripts/fetch_sfk.py"),
     (ROOT / "scripts" / "build_db.py", "scripts/build_db.py"),
+    (ROOT / "data" / "closed.json", "data/closed.json"),
 ]
 
 BAD = ("khoudei", "kshuro", "放課後等デイ", "就労継続支援", "土砂災害")
