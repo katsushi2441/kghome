@@ -22,7 +22,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "Kurage 障害者グループホームナビ（住所→近くのグループホーム・運営法人つき・PHP1ファイル）"
 DEMO = "https://kurage.exbridge.jp/kghome.php/"
-PRICE = 50000  # 税抜。税込55,000円
+PRICE = 100000  # 税抜。税込110,000円（kappstore の台帳の価格に合わせた・2026-12-29）
 ZIP = f"{ROOT}/outputs/kurage-group-home-navi.zip"
 IMG = f"{ROOT}/outputs/kghome_ogp.png"
 SUM = f"{ROOT}/store/summary.txt"

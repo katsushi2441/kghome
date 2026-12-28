@@ -257,7 +257,7 @@ def apply_closed(db) -> int:
 # 以前は INTEGER PRIMARY KEY の挿入順で番号が決まり、データを入れ替えるたびに /office/番号 が別の事業所を指していた
 # （2026-12-19 の入れ替えで、前の番号のほとんどが別の事業所になった）。Google に登録された URL が別の事業所になるので、
 # 番号は data/office_ids.tsv に残して使い回す。一度使った番号は、事業所が消えても別の事業所に回さない。
-# 最初は 12/19 より前の SQLite（9月の公開から Google が見ていた番号）から作る。khoudei と同じ決まり。
+# 最初は 12/19 より前の SQLite（9月の公開から Google が見ていた番号）から作る。ほかのナビと同じ決まり。
 import unicodedata as _ud
 
 IDMAP = ROOT / "data" / "office_ids.tsv"
